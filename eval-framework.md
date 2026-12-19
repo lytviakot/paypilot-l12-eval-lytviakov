@@ -13,7 +13,7 @@ Committed in `06cbe94` before any code was written.
 | How many commands are run by hand to get the full picture for sets L03–L11 | 8–10 | 1 (`docker compose run --rm eval`); calibration, dialog scenarios and mutants stay separate tools |
 | How many of the six version fields in the last report tell the truth | 2 of 6 (estimate taken from the lecture description; the report itself was not checked) | 2 of 6 in the kit runner (`rubric_version`, `elapsed`); 6 of 6 in `run_eval.py` after steps 2 and 4 |
 
-**What changed and what it means (one sentence):** _filled in after step 6_
+**What changed and what it means (one sentence):** 8–10 hand-run commands became one, and the record now says which cases, which prompt and which conditions it ran on, so two runs can be put side by side by `--compare` instead of by reading JSON.
 
 ---
 
@@ -171,7 +171,47 @@ Detail of the red row with D26: `engine: eligible=False · tool: eligible=True �
 
 ## 6. One run on a clean clone
 
-_filled in after step 6_
+| Launch contract point | How it was checked | Holds? |
+| --- | --- | --- |
+| Asks nothing from the keyboard | the full run went to a log file with no terminal attached and finished on its own | yes |
+| Takes everything that changes from environment variables: `SET`, `GATE`, `CASE`, `PROFILE`, `DEFECTS`, `JUDGE_MODEL` | steps 4–5 used only `-e SET=…` and `-e DEFECTS=D26`; no file was edited between runs | yes |
+| Writes a record to `reports/` with all six version fields | `reports/run-20261219T175503Z.json`: `prompt_version` `base.v1`, `set_hash` `58cf5b498718`, `profile` `clean`, `judge_model` `not-used`, `rubric_version` `rubric.v1`, `elapsed` 250.3 | yes |
+| Returns a non-zero code if any check fails | exit code 1 with 5 failed cases | yes |
+| `--dry-run` counts cases and calls without spending | 71 cases, 72 agent calls, 0 judge calls, "nothing called" | yes |
+
+**Commands on the clean clone** (folder `F:\l12-check`, next to the stand and the L11 folder):
+
+```text
+git clone https://github.com/lytviakot/paypilot-l12-eval-lytviakov.git l12-check
+cd l12-check
+export STAND_DIR=../paypilot-stand-main L11_DIR=../paypilot-l11-eval
+docker compose run --rm eval --dry-run
+docker compose run --rm eval
+exit 1
+docker compose run --rm eval --compare reports/run-20261219T173856Z.json reports/run-20261219T174240Z.json
+docker compose run --rm --entrypoint pytest eval tests -q
+git add reports/run-20261219T175503Z.json; git commit; git push
+```
+
+| Field | Value |
+| --- | --- |
+| Manual steps between clone and record | 0 (two environment variables, see the last row) |
+| Run record | `reports/run-20261219T175503Z.json` (commit `c99a4c6`, made from the clone) |
+| `passed` / `failed`, exit code | 66 / 5, exit 1 |
+| `unit_tests` block in the record | manual `exit_code 0` (8 passed), generated `exit_code 0` (20 passed) |
+| `--compare` output for the two step 4 records (conclusion line) | `comparable: one condition differs: prompt_version`; cases that changed verdict: none |
+| Step tests | `32 passed`: the 20 kit step tests plus 12 parser tests in `tests/test_numbers.py` |
+| What had to be fixed to make the clone work | nothing in the repository; the stand and L11 folders here are `paypilot-stand-main` and `paypilot-l11-eval`, not the kit defaults `paypilot-stand` and `l11`, so `STAND_DIR` and `L11_DIR` are passed as shell variables (no `.env` in the clone; the daily layer needs no judge key) |
+
+Red cases: `DIS-004-N`, `DIS-006`, `DIS-007`, `TOOL-402` (no `customer_id`, see section 5) and `ORD-001` (exact tool list). 66 / 71 is inside the lab reference of 64–66 on the daily layer. `DIS-002-N` was green this time: the same noise as in section 4.
+
+### Price of a run in two currencies
+
+| Currency | Value | Source |
+| --- | --- | --- |
+| Machine: minutes | 4.2 (250.3 s, daily layer, 72 agent calls) | `elapsed` in the record |
+| Machine: money | $0.0286 | `machine.cost_usd` in the record |
+| Human: minutes for "what changed" | by hand 9 · with reporting under 1 | section 4 |
 
 ---
 
@@ -209,4 +249,16 @@ No boundary was moved during the work, so there is no `superseded` ADR. The chan
 
 **Chain-ready (clean clone):**
 
-_filled in after the clean-clone run_
+| Check on the clean clone | Passes |
+| --- | --- |
+| `docker compose run --rm eval` finishes without manual steps | yes |
+| A record with all six version fields appears in `reports/` | yes (`run-20261219T175503Z.json`) |
+| Non-zero exit code on a red check | yes (exit 1, 5 red) |
+| L11 unit tests run by the same command (`unit_tests`: `manual.exit_code` and `generated.exit_code` are `0`) | yes |
+| All 20 step tests green | yes (32 passed, including 12 parser tests) |
+
+**Optional part:** not done.
+
+**Attachments:** `run_eval.py` · `reports/run-20261219T173856Z.json` (v1) · `reports/run-20261219T174240Z.json` (v4) · `reports/run-20261219T173630Z.json` (clean, `SET=l12`) · `reports/run-20261219T173636Z.json` (D26) · `reports/run-20261219T175503Z.json` (clean clone) · `adr/`
+
+**Sentence for the final Launch Readiness Assessment:** any of our runs can be repeated and put next to another, because each record carries `prompt_version`, `set_hash`, `profile`, `judge_model`, `rubric_version` and `elapsed`, and `docker compose run --rm eval` on a clean clone reproduces it (`reports/run-20261219T175503Z.json`).
