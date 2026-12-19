@@ -131,7 +131,7 @@ docker compose up -d --force-recreate stand        # back to base.v1
 
 **What changed between the runs (one sentence):** only `prompt_version` differs, and the two flipped cases are within the noise of a same-condition rerun, so on set L03 `base.v4` does not change the result.
 
-**Minutes from "run finished" to "I know which cases changed verdict":** reading the two JSON files by hand — not measured (the human step was skipped; the lecture estimate is ≈ 10 min for 37 cases) · with `--compare` — under 1 min (the command itself took 1.5 s and prints the two flipped cases).
+**Minutes from "run finished" to "I know which cases changed verdict":** reading the two JSON files by hand — 9 min · with `--compare` — under 1 min (the command takes 1.5 s and prints the flipped cases with the conditions next to them). The manual timing was done on the pair `run-20261219T170221Z.json` (base.v1 rerun) vs `run-20261219T165927Z.json` (base.v4), one flipped case (`DIS-004-N`), because the flipped cases of the main pair were already known to the reader. Most of the 9 minutes went to finding out what to look for, then matching ids across two files of 37 cases.
 
 ---
 
