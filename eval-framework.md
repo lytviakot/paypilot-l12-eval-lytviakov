@@ -1,6 +1,6 @@
 # Eval Framework + ADR — PayPilot evaluation loop
 
-**System:** PayPilot · **Date:** 2026-12-19 · **Mandate:** Ship it · **Author:** Andrii Lytviakov · **HW repository:** _to be added_ · **Kit commit:** `5db4dd0` · **Stand:** `c1d84bf` (contains `74f1995`), profile `clean`, agent `claude-haiku-5-5` (`LLM_PROVIDER=anthropic`) · **`JUDGE_MODEL`:** `claude-haiku-5-5` (L10 recommendation: cloud judge stays in the release gate)
+**System:** PayPilot · **Date:** 2026-12-19 · **Mandate:** Ship it · **Author:** Andrii Lytviakov · **HW repository:** https://github.com/lytviakot/paypilot-l12-eval-lytviakov · **Kit commit:** `5db4dd0` · **Stand:** `c1d84bf` (contains `74f1995`), profile `clean`, agent `claude-haiku-5-5` (`LLM_PROVIDER=anthropic`) · **`JUDGE_MODEL`:** `claude-haiku-5-5` (L10 recommendation: cloud judge stays in the release gate)
 
 ---
 
