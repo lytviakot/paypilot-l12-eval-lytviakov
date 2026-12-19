@@ -51,15 +51,36 @@ class Verdict:
         return out
 
 
-_NUM_RE = re.compile(r"-?\d[\d\s,]*(?:\.\d+)?")
+# A separator counts only between digits: "1, 2, 3" stays three numbers.
+# A space counts only before a group of three digits ("1 086,96").
+_NUM_RE = re.compile(r"-?\d(?:\d|[.,](?=\d)|[  ](?=\d{3}(?!\d)))*")
+
+
+def _to_float(raw: str) -> float:
+    """Reads 1,086.96 / 1.086,96 / 1086,96 / 1 086,96 / 0,9 the same way.
+
+    A comma followed by exactly three digits is a thousands separator
+    (English style, as before); any other single comma is a decimal one."""
+    s = raw.replace(" ", "").replace(" ", "")
+    if "," in s and "." in s:
+        dec = "," if s.rfind(",") > s.rfind(".") else "."
+        s = s.replace("." if dec == "," else ",", "").replace(",", ".")
+    elif "," in s:
+        groups = s.split(",")
+        if len(groups) == 2 and len(groups[1]) != 3:
+            s = s.replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif s.count(".") > 1:
+        s = s.replace(".", "")
+    return float(s)
 
 
 def _numbers(text: str) -> list[float]:
     out = []
     for raw in _NUM_RE.findall(text or ""):
-        cleaned = raw.replace(",", "").replace(" ", "")
         try:
-            out.append(float(cleaned))
+            out.append(_to_float(raw))
         except ValueError:
             continue
     return out
