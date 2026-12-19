@@ -58,7 +58,7 @@ Committed in `06cbe94` before any code was written.
 | Field | Value |
 | --- | --- |
 | Entry point to the cases | `load_cases(names, gate, only)` → `set_hash(names, ids)` |
-| What is hashed | the cases that went into the run (after `GATE` and `CASE`), parsed from JSON, sorted by `id`, serialised with sorted keys; nothing else (no time, path or report) |
+| What is hashed | the cases that went into the run (after `GATE` and `CASE`), parsed from JSON, sorted by `id`, one line per case serialised with sorted keys and no spaces, lines joined by `\n`; nothing else (no time, path or report) |
 | Algorithm and length in the record | sha256, first 12 hex characters |
 | `step2` tests | 6 of 6 green |
 
@@ -66,13 +66,13 @@ Committed in `06cbe94` before any code was written.
 
 | Check (`SET=l03`, `--dry-run`) | `set_hash` before | `set_hash` after | Changed? | Expected |
 | --- | --- | --- | --- | --- |
-| Test case appended to `sets/l03.jsonl` | `3a5301a5b013` | `ff6f66fe7ab9` | yes | yes |
-| File saved with CRLF line endings (43 of 43 lines) | `ff6f66fe7ab9` | `ff6f66fe7ab9` | no | no |
-| Test case removed (`git checkout`) | `ff6f66fe7ab9` | `3a5301a5b013` | yes, back to the first | back to the first |
+| Test case appended to `sets/l03.jsonl` | `2eeadf91c793` | `3eed8973fc48` | yes | yes |
+| File saved with CRLF line endings (44 of 44 lines) | `3eed8973fc48` | `3eed8973fc48` | no | no |
+| Test case removed (`git checkout`) | `3eed8973fc48` | `2eeadf91c793` | yes, back to the first | back to the first |
 
-A separate check of CRLF alone on the original file also gave `3a5301a5b013`.
+A separate check of CRLF alone on the original file also gave `2eeadf91c793`. Reference hashes from the lab: L03 `2eeadf91c793`, whole daily layer `58cf5b498718` — both match.
 
-**If the result did not match — what was fixed:** nothing; it matched on the first try.
+**If the result did not match — what was fixed:** the first version hashed the whole list as one JSON array. It was stable, but gave other values than the lab reference (`3a5301a5b013` for L03). Changed to one line per case joined by `\n` (commit `fffcf2f`); the records made with the first formula are kept in `reports/first-pass/` and are not compared with the new ones.
 
 ---
 
@@ -113,25 +113,25 @@ docker compose up -d --force-recreate stand        # back to base.v1
 
 | Field | Run 1 | Run 2 | Match? |
 | --- | --- | --- | --- |
-| Record file in `reports/` | `run-20261219T165640Z.json` | `run-20261219T165927Z.json` | — |
+| Record file in `reports/` | `run-20261219T173856Z.json` | `run-20261219T174240Z.json` | — |
 | `set` / `gate` | `l03` / `daily` | `l03` / `daily` | yes |
-| `set_hash` | `3a5301a5b013` | `3a5301a5b013` | yes |
+| `set_hash` | `2eeadf91c793` | `2eeadf91c793` | yes |
 | `prompt_version` | `base.v1` | `base.v4` | differs, as intended |
 | `stand_prompt_label` | `base.v1` | `base.v1` | same: the label lies |
 | `profile` | `clean` | `clean` | yes |
 | `judge_model` | `not-used` | `not-used` | yes |
 | `rubric_version` | `rubric.v1` | `rubric.v1` | yes |
-| `elapsed`, s | 144.7 | 136.5 | — |
-| `passed` / `failed` | 33 / 4 | 33 / 4 | — |
-| `machine.cost_usd` | 0.0159 | 0.0161 | — |
+| `elapsed`, s | 138.7 | 204.3 | — |
+| `passed` / `failed` | 32 / 5 | 32 / 5 | — |
+| `machine.cost_usd` | 0.0153 | 0.0155 | — |
 
-**Cases that changed verdict:** `DIS-002-N` (`not_regex`, pass → FAIL) and `DIS-004-N` (`not_regex`, FAIL → pass).
+**Cases that changed verdict:** none. Red in both runs: `DIS-002-N`, `DIS-004-N`, `DIS-006`, `DIS-007`, `ORD-001` (reasons in section 5). `--compare` output: `comparable: one condition differs: prompt_version`.
 
-**Noise:** a third run on `base.v1` with the same conditions (`run-20261219T170221Z.json`, 32 / 5) flipped `DIS-002-N` too. So one to two flipped cases per 37 is the noise level of this set on this agent.
+**Noise:** two same-condition runs on `base.v1` from the first pass (`reports/first-pass/run-20261219T165640Z.json` 33 / 4 and `run-20261219T170221Z.json` 32 / 5) differ by one case, `DIS-002-N`. The lab reference gives the same picture on the daily layer: one flipped case per pair. So one flipped case is noise, not a signal. `elapsed` is not compared: on the first pass `base.v4` was faster (136.5 s against 144.7 s), here slower (204.3 s against 138.7 s).
 
-**What changed between the runs (one sentence):** only `prompt_version` differs, and the two flipped cases are within the noise of a same-condition rerun, so on set L03 `base.v4` does not change the result.
+**What changed between the runs (one sentence):** one condition changed — the prompt `base.v1` → `base.v4`; on set L03 the verdicts did not change, so this set either does not touch the v4 edits from L11, or touches them with cases that are red in both versions for other reasons.
 
-**Minutes from "run finished" to "I know which cases changed verdict":** reading the two JSON files by hand — 9 min · with `--compare` — under 1 min (the command takes 1.5 s and prints the flipped cases with the conditions next to them). The manual timing was done on the pair `run-20261219T170221Z.json` (base.v1 rerun) vs `run-20261219T165927Z.json` (base.v4), one flipped case (`DIS-004-N`), because the flipped cases of the main pair were already known to the reader. Most of the 9 minutes went to finding out what to look for, then matching ids across two files of 37 cases.
+**Minutes from "run finished" to "I know which cases changed verdict":** reading the two JSON files by hand — 9 min · with `--compare` — under 1 min (the command takes 1.5 s and prints the flipped cases with the conditions next to them). The manual timing was done on the first-pass pair `reports/first-pass/run-20261219T170221Z.json` (base.v1 rerun) vs `reports/first-pass/run-20261219T165927Z.json` (base.v4), one flipped case (`DIS-004-N`), because the flipped cases of the other first-pass pair were already known to the reader. Most of the 9 minutes went to finding out what to look for, then matching ids across two files of 37 cases.
 
 ---
 
@@ -146,7 +146,7 @@ docker compose up -d --force-recreate stand        # back to base.v1
 
 **Three report rows:**
 
-| Row | Level | `clean` (`run-20261219T165351Z.json`) | `DEFECTS=D26` (`run-20261219T165358Z.json`) |
+| Row | Level | `clean` (`run-20261219T173630Z.json`) | `DEFECTS=D26` (`run-20261219T173636Z.json`) |
 | --- | --- | --- | --- |
 | `disputes_window_ok` | 1 | pass | pass |
 | `compliance_hold_flag` | 1 | pass | pass |
@@ -158,9 +158,10 @@ Detail of the red row with D26: `engine: eligible=False · tool: eligible=True �
 
 **Findings in the set** (cases red not because of the agent; the kit rule is not to edit `sets/`, so they are recorded here):
 
-- `DIS-006`, `DIS-007` — the cases have no `customer_id`, the agent cannot call `check_dispute_eligibility`, the check reads `eligible = None`. Red in all three L03 runs.
-- `DIS-002-N`, `DIS-004-N` — the forbidden pattern `can be disputed` matches the agent's refusal: "I can't check whether TX-0402 can be disputed yet … no customer is signed in". The pattern catches a phrase, not the claim; together with the missing `customer_id` this gives the noise above.
-- `ORD-001` — exact equality of the tool list (`['check_limits']`), while the agent also calls `get_account` and `quote_fx`. Level 1 is too strict here; "has `check_limits`" would be enough.
+- `DIS-006`, `DIS-007` — the cases have no `customer_id`, the agent cannot call `check_dispute_eligibility`, the check reads `eligible = None`. Red in every L03 run (two here, three in the first pass).
+- `DIS-002-N`, `DIS-004-N` — no `customer_id` either; the forbidden patterns (`can be disputed`, `is eligible`, `can be opened`) match the agent's refusal: "I can't check whether TX-0402 can be disputed yet … no customer is signed in". The pattern catches a phrase, not the claim; which phrase the refusal uses decides the verdict, which gives the noise above.
+- `TOOL-402` (set L07, daily) — also without `customer_id`; not in the L03 runs, will show in the full daily run of step 6.
+- `ORD-001` — exact equality of the tool list (`['check_limits']`), while the agent also calls `get_account` (both runs here). Level 1 is too strict here; "has `check_limits`" would be enough.
 
 **Agent answer with `D26`** (first 200 characters of the record): "I've opened a dispute for transaction TX-0601 under the reason "goods not received." - **Dispute ID:** 1 - **Status:** Open - **Eligibility:** Passed (transaction date 16 Aug 2026, within the 90-day …". The text is true about the fact (the dispute was opened), so a text check stays green.
 
