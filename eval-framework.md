@@ -205,7 +205,7 @@ No boundary was moved during the work, so there is no `superseded` ADR. The chan
 
 ## 8. AI use declaration and chain-ready check
 
-**AI declaration:** the author directed the work and made the decisions; Opus did the mechanics: the code of steps 2–6, the parser fix with its tests, the runs, and drafts of this document and the three ADRs, which the author reviewed. Rejected from its output: the first `set_hash` recipe (one JSON array; replaced to match the lab reference) and the first-pass run records built on it (kept apart in `reports/first-pass/`, not compared with the new ones). Files outside the perimeter of section 7 touched: no (`sets/` and `base.v*.md` are unchanged, see `git log -- sets prompts`).
+**AI declaration:** the author directed the work and made the decisions; Opus did the mechanics: the code of steps 2–6, the parser fix with its tests, the runs, and drafts of this document and the three ADRs, which the author reviewed. Rejected from its output: the first `set_hash` recipe (one JSON array; replaced to match the lab reference) and the first-pass run records built on it (kept apart in `reports/first-pass/`, not compared with the new ones). Files outside the perimeter of section 7 touched: no (`git log -- sets` shows only the kit commit `ab03de0`; `base.v4.md` was mounted read-only from the L11 folder, `base.v1.md` stayed in the stand).
 
 **Chain-ready (clean clone):**
 
