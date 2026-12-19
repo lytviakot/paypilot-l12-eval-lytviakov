@@ -86,8 +86,8 @@ def set_hash(names: list[str], ids: list[str]) -> str:
     raw = {}
     for name in names:
         raw.update(_raw_cases(name))
-    picked = [raw[i] for i in sorted(set(ids))]
-    blob = json.dumps(picked, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    blob = "\n".join(json.dumps(raw[i], sort_keys=True, ensure_ascii=False,
+                                separators=(",", ":")) for i in sorted(set(ids)))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
 
 
