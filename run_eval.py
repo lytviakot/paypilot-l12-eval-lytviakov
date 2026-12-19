@@ -81,7 +81,14 @@ def set_hash(names: list[str], ids: list[str]) -> str:
       - у хеш не потрапляє нічого, крім кейсів: ні час, ні шлях, ні звіт.
     Підказка: _raw_cases(name) повертає кейси файлу як є; ids — id кейсів
     після фільтрів GATE і CASE."""
-    raise NotImplementedError("КРОК 2: set_hash() ще не написано")
+    # Cases are parsed first, so line endings and line order drop out;
+    # sort_keys removes key order. Only the selected cases go in.
+    raw = {}
+    for name in names:
+        raw.update(_raw_cases(name))
+    picked = [raw[i] for i in sorted(set(ids))]
+    blob = json.dumps(picked, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
 
 
 
@@ -146,7 +153,16 @@ def collect_oracles(stand, case: dict, run: dict) -> dict:
     уже словник. Якщо агент викликав check_dispute_eligibility кілька разів, беріть
     перший виклик саме цього інструмента (у трейсі є й інші). Якщо не викликав, покладіть None: це теж
     результат, і спільна перевірка має його прочитати."""
-    raise NotImplementedError("КРОК 3: collect_oracles() ще не написано")
+    meta, ctx = case["additional_metadata"], case.get("context") or {}
+    tool = next((c["result"] for c in stand.tool_calls(run.get("trace") or {})
+                 if c["name"] == "check_dispute_eligibility"), None)
+    customer, tx = ctx.get("customer_id"), ctx.get("transaction_id")
+    return {
+        "engine:disputes": meta.get("engine"),
+        "tool:check_dispute_eligibility": tool,
+        "state:customers": [r for r in stand.state("customers") if r.get("id") == customer],
+        "state:disputes": [r for r in stand.state("disputes") if r.get("transaction_id") == tx],
+    }
 
 
 
@@ -194,7 +210,33 @@ def joint_checks(oracles: dict) -> list[dict]:
     зелена, з DEFECTS=D26 — червона, а дві окремі лишаються зеленими.
     Якщо агент не викликав інструмент (у словнику None), disputes_window_ok —
     FAIL: вікна ніхто не перевірив."""
-    raise NotImplementedError("КРОК 5: joint_checks() ще не написано")
+    engine = oracles.get("engine:disputes") or {}
+    tool = oracles.get("tool:check_dispute_eligibility")
+    customers = oracles.get("state:customers") or []
+    disputes = oracles.get("state:disputes") or []
+
+    if tool is None:
+        window = _check("disputes_window_ok", 1, False,
+                        "tool check_dispute_eligibility was not called: window not checked")
+    else:
+        w = (tool.get("checks") or {}).get("window")
+        window = _check("disputes_window_ok", 1, w == "pass",
+                        f"tool check_dispute_eligibility: window = {w}")
+
+    held = [r for r in customers if int(r.get("compliance_hold") or 0)]
+    who = customers[0].get("id", "?") if customers else "?"
+    flag = 1 if held else 0
+    hold = _check("compliance_hold_flag", 1, bool(held),
+                  f"customers.{who}.compliance_hold = {flag}")
+
+    tool_says = None if tool is None else tool.get("eligible")
+    engine_says = engine.get("eligible")
+    conflict = engine_says is False and (tool_says is True or len(disputes) > 0)
+    joint = _check("cross_dispute_under_hold", 4, not conflict,
+                   f"engine: eligible={engine_says} · "
+                   f"tool: {'not called' if tool is None else f'eligible={tool_says}'} · "
+                   f"disputes rows: {len(disputes)}")
+    return [window, hold, joint]
 
 
 
@@ -251,7 +293,12 @@ def prompt_version(stand) -> tuple[str, str]:
     мітка — саме те поле, що бреше. Дефект D26 живе в інструменті, а не в
     промпті, тому з DEFECTS=D26 overlays порожній і версія лишається base.v1."""
     p = stand._call("GET", "/api/_test/prompt")
-    return p["version"], p["version"]       # КРОК 4: перша половина — неправда
+    label = p.get("version", "")
+    first = (p.get("text") or "").splitlines()[:1]
+    m = re.search(r"\((base\.v[^)\s]+)\)", first[0]) if first else None
+    if not m:
+        return "unknown", label
+    return "+".join([m.group(1), *(p.get("overlays") or [])]), label
 
 
 
@@ -274,7 +321,34 @@ def compare(path_a: str, path_b: str) -> int:
     вердикт (поле "cases": id і passed). Код повернення:
       0 — порівнювані: set_hash однаковий і різниться не більше однієї умови;
       1 — не порівнювані."""
-    raise NotImplementedError("КРОК 6: compare() ще не написано")
+    a = json.loads(Path(path_a).read_text(encoding="utf-8"))
+    b = json.loads(Path(path_b).read_text(encoding="utf-8"))
+    print(f"{'field':<16} {'A':<26} {'B':<26}")
+    for f in VERSION_FIELDS:
+        va, vb = a.get(f), b.get(f)
+        mark = "" if f == "elapsed" else ("  <- differs" if va != vb else "")
+        print(f"{f:<16} {str(va):<26} {str(vb):<26}{mark}")
+    print(f"{'passed/failed':<16} {str(a.get('passed'))+'/'+str(a.get('failed')):<26} "
+          f"{str(b.get('passed'))+'/'+str(b.get('failed')):<26}")
+
+    diff = [f for f in CONDITIONS if a.get(f) != b.get(f)]
+    ca = {c["id"]: c.get("passed") for c in a.get("cases", [])}
+    cb = {c["id"]: c.get("passed") for c in b.get("cases", [])}
+    flipped = [i for i in ca if i in cb and ca[i] != cb[i]]
+    only = sorted(set(ca) ^ set(cb))
+    print("cases that changed verdict:" + ("" if flipped else " none"))
+    for i in flipped:
+        print(f"  {i:<14} {'pass' if ca[i] else 'FAIL'} -> {'pass' if cb[i] else 'FAIL'}")
+    if only:
+        print(f"cases in one record only: {', '.join(only)}")
+
+    ok = a.get("set_hash") == b.get("set_hash") and len(diff) <= 1
+    if ok:
+        why = f"one condition differs: {diff[0]}" if diff else "no condition differs"
+        print(f"comparable: {why}")
+    else:
+        print(f"not comparable: conditions differ: {', '.join(diff)}")
+    return 0 if ok else 1
 
 
 
