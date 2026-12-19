@@ -172,3 +172,41 @@ Detail of the red row with D26: `engine: eligible=False · tool: eligible=True �
 ## 6. One run on a clean clone
 
 _filled in after step 6_
+
+---
+
+## 7. ADR
+
+| № | Boundary | Decision (one sentence) | File | Status |
+| --- | --- | --- | --- | --- |
+| ADR-001 | dataset ↔ runner | The runner gets the filtered list of cases and a content hash of exactly that list; it never reads `sets/`. | `adr/ADR-001-dataset-runner-content-hash.md` | accepted |
+| ADR-002 | runner ↔ assertions | The runner builds the oracle dictionary (`engine:*`, `tool:*`, `state:*`) after the answer; assertions only read it and make no HTTP calls. | `adr/ADR-002-runner-assertions-oracle-dictionary.md` | accepted |
+| ADR-003 | assertions ↔ engines | Engine results are written into the case when the set is built, so they are covered by `set_hash`; assertions do not call engines. | `adr/ADR-003-assertions-engines-expected-at-build-time.md` | accepted |
+
+ADR-002 is the one that explains the oracle dictionary boundary: who collects the sources for the joint check and why the assertion only reads them.
+
+No boundary was moved during the work, so there is no `superseded` ADR. The change of the `set_hash` recipe (commit `fffcf2f`) kept the boundary of ADR-001 and changed only the serialisation; it is recorded in ADR-001 as a consequence.
+
+**Three-line check:**
+
+| ADR | What was traded (minus in Consequences) | What we don't do (Alternatives) | When we revisit |
+| --- | --- | --- | --- |
+| ADR-001 | yes | yes | yes |
+| ADR-002 | yes | yes | yes |
+| ADR-003 | yes | yes | yes |
+
+### Assistant perimeter (a separate line, not an ADR)
+
+| The assistant may change | The assistant does not change |
+| --- | --- |
+| `run_eval.py`, `assertions.py` (number parser), `tests/test_numbers.py`, `prompts/compose.v4.yml`, `.gitattributes`, drafts of `eval-framework.md` and `adr/` for the author to review | `sets/`, `base.v1.md`, `base.v4.md`, stand code, accepted ADRs (only the author changes their status) |
+
+---
+
+## 8. AI use declaration and chain-ready check
+
+**AI declaration:** the author directed the work and made the decisions; Opus did the mechanics: the code of steps 2–6, the parser fix with its tests, the runs, and drafts of this document and the three ADRs, which the author reviewed. Rejected from its output: the first `set_hash` recipe (one JSON array; replaced to match the lab reference) and the first-pass run records built on it (kept apart in `reports/first-pass/`, not compared with the new ones). Files outside the perimeter of section 7 touched: no (`sets/` and `base.v*.md` are unchanged, see `git log -- sets prompts`).
+
+**Chain-ready (clean clone):**
+
+_filled in after the clean-clone run_
