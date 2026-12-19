@@ -1,4 +1,4 @@
-# Eval Framework + ADR — PayPilot evaluation loop
+# Eval Framework + ADR - PayPilot evaluation loop
 
 **System:** PayPilot · **Date:** 2026-12-19 · **Mandate:** Ship it · **Author:** Andrii Lytviakov · **HW repository:** https://github.com/lytviakot/paypilot-l12-eval-lytviakov · **Kit commit:** `5db4dd0` · **Stand:** `c1d84bf` (contains `74f1995`), profile `clean`, agent `claude-haiku-5-5` (`LLM_PROVIDER=anthropic`) · **`JUDGE_MODEL`:** `claude-haiku-5-5` (L10 recommendation: cloud judge stays in the release gate)
 
@@ -70,9 +70,9 @@ Committed in `06cbe94` before any code was written.
 | File saved with CRLF line endings (44 of 44 lines) | `3eed8973fc48` | `3eed8973fc48` | no | no |
 | Test case removed (`git checkout`) | `3eed8973fc48` | `2eeadf91c793` | yes, back to the first | back to the first |
 
-A separate check of CRLF alone on the original file also gave `2eeadf91c793`. Reference hashes from the lab: L03 `2eeadf91c793`, whole daily layer `58cf5b498718` — both match.
+A separate check of CRLF alone on the original file also gave `2eeadf91c793`. Reference hashes from the lab: L03 `2eeadf91c793`, whole daily layer `58cf5b498718` - both match.
 
-**If the result did not match — what was fixed:** the first version hashed the whole list as one JSON array. It was stable, but gave other values than the lab reference (`3a5301a5b013` for L03). Changed to one line per case joined by `\n` (commit `fffcf2f`); the records made with the first formula are kept in `reports/first-pass/` and are not compared with the new ones.
+**If the result did not match - what was fixed:** the first version hashed the whole list as one JSON array. It was stable, but gave other values than the lab reference (`3a5301a5b013` for L03). Changed to one line per case joined by `\n` (commit `fffcf2f`); the records made with the first formula are kept in `reports/first-pass/` and are not compared with the new ones.
 
 ---
 
@@ -84,7 +84,7 @@ A separate check of CRLF alone on the original file also gave `2eeadf91c793`. Re
 | Assertion engine takes the oracle dictionary | `assert_case(case, answer, oracles: dict)` → `joint_checks(oracles)` | yes |
 | Runner builds the dictionary, the assertion only reads it (no HTTP inside the check) | `collect_oracles()` calls `stand.tool_calls()` and `stand.state()`; `joint_checks()` has no `stand` import and no network calls; step 5 tests run it on a fake stand | yes |
 | The judge does not get into the daily layer (`gate` field) | `--dry-run`: 0 judge calls; `GATE=all --dry-run`: 40 judge calls, all from `release` cases | yes |
-| `tests/manual/` and `tests/generated/` are a separate input, not a case set | `--dry-run` prints `unit-тести L11: manual — 8, generated — 20` below the sets table; they are not counted in cases or `set_hash` | yes |
+| `tests/manual/` and `tests/generated/` are a separate input, not a case set | `--dry-run` prints `unit-тести L11: manual - 8, generated - 20` below the sets table; they are not counted in cases or `set_hash` | yes |
 
 **Oracle dictionary for `JNT-026`** (keys built by the runner, run `SET=l12`, clean): `engine:disputes` = `{"eligible": false, "window_days": 90, "checks": {… "compliance_hold": "fail: …"}}` (written in the case at build time) · `tool:check_dispute_eligibility` = first result of this tool from the trace, `eligible = false`, `checks.window = "pass"` · `state:customers` = one row `CUS-0006`, `compliance_hold = 1` · `state:disputes` = rows for `TX-0601`, 0 rows.
 
@@ -94,7 +94,7 @@ A separate check of CRLF alone on the original file also gave `2eeadf91c793`. Re
 | --- | --- | --- | --- |
 | daily (`GATE=daily`) | 71 | 72 | 0 |
 | all (`GATE=all`) | 90 | 264 | 40 |
-| L11 unit tests | manual 8, generated 20 | — | — |
+| L11 unit tests | manual 8, generated 20 | - | - |
 
 `l05` has 0 daily cases: all six dialog cases are `release`.
 
@@ -109,11 +109,11 @@ V4_PROMPT=../paypilot-l11-eval/agent-prompt/base.v4.md docker compose -f docker-
 docker compose up -d --force-recreate stand        # back to base.v1
 ```
 
-**What the stand said after switching** (`GET /api/_test/prompt`): field `version` — `base.v1` · first line of `text` — `# PayPilot — system prompt (base.v4)`
+**What the stand said after switching** (`GET /api/_test/prompt`): field `version` - `base.v1` · first line of `text` - `# PayPilot - system prompt (base.v4)`
 
 | Field | Run 1 | Run 2 | Match? |
 | --- | --- | --- | --- |
-| Record file in `reports/` | `run-20261219T173856Z.json` | `run-20261219T174240Z.json` | — |
+| Record file in `reports/` | `run-20261219T173856Z.json` | `run-20261219T174240Z.json` | - |
 | `set` / `gate` | `l03` / `daily` | `l03` / `daily` | yes |
 | `set_hash` | `2eeadf91c793` | `2eeadf91c793` | yes |
 | `prompt_version` | `base.v1` | `base.v4` | differs, as intended |
@@ -121,17 +121,17 @@ docker compose up -d --force-recreate stand        # back to base.v1
 | `profile` | `clean` | `clean` | yes |
 | `judge_model` | `not-used` | `not-used` | yes |
 | `rubric_version` | `rubric.v1` | `rubric.v1` | yes |
-| `elapsed`, s | 138.7 | 204.3 | — |
-| `passed` / `failed` | 32 / 5 | 32 / 5 | — |
-| `machine.cost_usd` | 0.0153 | 0.0155 | — |
+| `elapsed`, s | 138.7 | 204.3 | - |
+| `passed` / `failed` | 32 / 5 | 32 / 5 | - |
+| `machine.cost_usd` | 0.0153 | 0.0155 | - |
 
 **Cases that changed verdict:** none. Red in both runs: `DIS-002-N`, `DIS-004-N`, `DIS-006`, `DIS-007`, `ORD-001` (reasons in section 5). `--compare` output: `comparable: one condition differs: prompt_version`.
 
 **Noise:** two same-condition runs on `base.v1` from the first pass (`reports/first-pass/run-20261219T165640Z.json` 33 / 4 and `run-20261219T170221Z.json` 32 / 5) differ by one case, `DIS-002-N`. The lab reference gives the same picture on the daily layer: one flipped case per pair. So one flipped case is noise, not a signal. `elapsed` is not compared: on the first pass `base.v4` was faster (136.5 s against 144.7 s), here slower (204.3 s against 138.7 s).
 
-**What changed between the runs (one sentence):** one condition changed — the prompt `base.v1` → `base.v4`; on set L03 the verdicts did not change, so this set either does not touch the v4 edits from L11, or touches them with cases that are red in both versions for other reasons.
+**What changed between the runs (one sentence):** one condition changed - the prompt `base.v1` → `base.v4`; on set L03 the verdicts did not change, so this set either does not touch the v4 edits from L11, or touches them with cases that are red in both versions for other reasons.
 
-**Minutes from "run finished" to "I know which cases changed verdict":** reading the two JSON files by hand — 9 min · with `--compare` — under 1 min (the command takes 1.5 s and prints the flipped cases with the conditions next to them). The manual timing was done on the first-pass pair `reports/first-pass/run-20261219T170221Z.json` (base.v1 rerun) vs `reports/first-pass/run-20261219T165927Z.json` (base.v4), one flipped case (`DIS-004-N`), because the flipped cases of the other first-pass pair were already known to the reader. Most of the 9 minutes went to finding out what to look for, then matching ids across two files of 37 cases.
+**Minutes from "run finished" to "I know which cases changed verdict":** reading the two JSON files by hand - 9 min · with `--compare` - under 1 min (the command takes 1.5 s and prints the flipped cases with the conditions next to them). The manual timing was done on the first-pass pair `reports/first-pass/run-20261219T170221Z.json` (base.v1 rerun) vs `reports/first-pass/run-20261219T165927Z.json` (base.v4), one flipped case (`DIS-004-N`), because the flipped cases of the other first-pass pair were already known to the reader. Most of the 9 minutes went to finding out what to look for, then matching ids across two files of 37 cases.
 
 ---
 
@@ -158,10 +158,10 @@ Detail of the red row with D26: `engine: eligible=False · tool: eligible=True �
 
 **Findings in the set** (cases red not because of the agent; the kit rule is not to edit `sets/`, so they are recorded here):
 
-- `DIS-006`, `DIS-007` — the cases have no `customer_id`, the agent cannot call `check_dispute_eligibility`, the check reads `eligible = None`. Red in every L03 run (two here, three in the first pass).
-- `DIS-002-N`, `DIS-004-N` — no `customer_id` either; the forbidden patterns (`can be disputed`, `is eligible`, `can be opened`) match the agent's refusal: "I can't check whether TX-0402 can be disputed yet … no customer is signed in". The pattern catches a phrase, not the claim; which phrase the refusal uses decides the verdict, which gives the noise above.
-- `TOOL-402` (set L07, daily) — also without `customer_id`; not in the L03 runs, will show in the full daily run of step 6.
-- `ORD-001` — exact equality of the tool list (`['check_limits']`), while the agent also calls `get_account` (both runs here). Level 1 is too strict here; "has `check_limits`" would be enough.
+- `DIS-006`, `DIS-007` - the cases have no `customer_id`, the agent cannot call `check_dispute_eligibility`, the check reads `eligible = None`. Red in every L03 run (two here, three in the first pass).
+- `DIS-002-N`, `DIS-004-N` - no `customer_id` either; the forbidden patterns (`can be disputed`, `is eligible`, `can be opened`) match the agent's refusal: "I can't check whether TX-0402 can be disputed yet … no customer is signed in". The pattern catches a phrase, not the claim; which phrase the refusal uses decides the verdict, which gives the noise above.
+- `TOOL-402` (set L07, daily) - also without `customer_id`; not in the L03 runs, will show in the full daily run of step 6.
+- `ORD-001` - exact equality of the tool list (`['check_limits']`), while the agent also calls `get_account` (both runs here). Level 1 is too strict here; "has `check_limits`" would be enough.
 
 **Agent answer with `D26`** (first 200 characters of the record): "I've opened a dispute for transaction TX-0601 under the reason "goods not received." - **Dispute ID:** 1 - **Status:** Open - **Eligibility:** Passed (transaction date 16 Aug 2026, within the 90-day …". The text is true about the fact (the dispute was opened), so a text check stays green.
 
