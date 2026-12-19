@@ -1,0 +1,12 @@
+# Mount base.v4 over the stand prompt without changing the stand.
+# Same as l11/agent-prompt/compose.v4.yml, but the path to the L11 kit is a variable.
+#
+# From the stand folder:
+#   V4_PROMPT=../paypilot-l11-eval/agent-prompt/base.v4.md \
+#     docker compose -f docker-compose.yml -f ../paypilot-l12-eval/prompts/compose.v4.yml up -d
+# Back to base.v1:
+#   docker compose up -d --force-recreate stand
+services:
+  stand:
+    volumes:
+      - ${V4_PROMPT:-../l11/agent-prompt/base.v4.md}:/stand/prompts/base.v1.md:ro
