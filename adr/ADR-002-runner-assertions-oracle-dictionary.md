@@ -23,9 +23,14 @@ We let the runner (`collect_oracles()`) collect, after the agent has answered, o
 - The dictionary is one snapshot taken after the answer. A defect visible only in the order of events (state before vs after the tool call) is not seen.
 - A case without `customer_id` gets `tool:check_dispute_eligibility = None` because the agent never calls the tool; the check then fails for a reason that is about the set, not the agent (`DIS-006`, `DIS-007`).
 
-**When we revisit:** if a check needs state at more than one moment of the dialog, or if the dictionary grows to sources that cost more than one HTTP call per case.
+**When we revisit:** if a check needs state at more than one moment of the dialog (before and after a tool call).
 
 ## Alternatives
 
-- Assertions that call the stand themselves: fewer lines in the runner, but every check would need a live stand to be tested, and network errors would show up as wrong verdicts.
+- Assertions that call the stand themselves: fewer lines in the runner, but every check would need a live stand to be tested, and network errors would show up as wrong verdicts. Rejected for testability, not for cost.
 - Reading state from the agent's answer text: the D26 answer is true about the fact ("I've opened a dispute"), so a text check stays green; this is exactly the class the dictionary is there for.
+
+## Author review (2026-12-20)
+
+- Removed the revisit condition about sources that cost more than one HTTP call per case: a local call costs milliseconds and close to nothing, so the number of calls is not a reason to move the boundary.
+- Cases without `customer_id` (`DIS-002-N`, `DIS-004-N`, `DIS-006`, `DIS-007`, `TOOL-402`) are not accepted as a known failure. Decision: they get a `customer_id` in a new version of the set in the final project (new `set_hash`); the L12 set stays unchanged by the kit rule.

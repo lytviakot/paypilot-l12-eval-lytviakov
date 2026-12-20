@@ -235,6 +235,17 @@ No boundary was moved during the work, so there is no `superseded` ADR. The chan
 | ADR-002 | yes | yes | yes |
 | ADR-003 | yes | yes | yes |
 
+### Author decisions after review (for the final project)
+
+| Idea | Decision |
+| --- | --- |
+| Human readability of the documents | Done: ADRs as headings and lists, plain hyphens |
+| Periodic full runs on the live stand | Accepted: a nightly run of `GATE=all` (judge included) to collect trend data; the cost (cents per run) is not the constraint. The daily gate stays as it is |
+| Sorting red cases into "set defect / agent / noise" | Accepted as an idea: start with plain rules (for example, no `customer_id` means a set defect), keep the judge for answer text |
+| Automatic run when the set changes | Not in L12. Trigger on changes in `sets/`, the prompt files and the assertion code, not on the hash (it is computed during the run); this is the CI gate of L13 |
+| Engine version from the stand | Accepted, ADR-003 |
+| Fix the set and the record (ADR-001, ADR-002) | Accepted, done in the final project with a new `set_hash` |
+
 ### Assistant perimeter (a separate line, not an ADR)
 
 | The assistant may change | The assistant does not change |
@@ -245,7 +256,7 @@ No boundary was moved during the work, so there is no `superseded` ADR. The chan
 
 ## 8. AI use declaration and chain-ready check
 
-**AI declaration:** the author directed the work and made the decisions; Opus did the mechanics: the code of steps 2–6, the parser fix with its tests, the runs, and drafts of this document and the three ADRs, which the author reviewed. Rejected from its output: the first `set_hash` recipe (one JSON array; replaced to match the lab reference) and the first-pass run records built on it (kept apart in `reports/first-pass/`, not compared with the new ones). Files outside the perimeter of section 7 touched: no (`git log -- sets` shows only the kit commit `ab03de0`; `base.v4.md` was mounted read-only from the L11 folder, `base.v1.md` stayed in the stand).
+**AI declaration:** the author directed the work and made the decisions; Opus did the mechanics: the code of steps 2–6, the parser fix with its tests, the runs, and drafts of this document and the three ADRs, which the author reviewed. Rejected from its output: the first `set_hash` recipe (one JSON array; replaced to match the lab reference) and the first-pass run records built on it (kept apart in `reports/first-pass/`, not compared with the new ones). Files outside the perimeter of section 7 touched: no (`git log -- sets` shows only the kit commit `ab03de0`; `base.v4.md` was mounted read-only from the L11 folder, `base.v1.md` stayed in the stand). After review the author changed three ADR decisions (each ADR has an "Author review" section): ADR-002 dropped the revisit condition about the cost of HTTP calls per case (a local call costs almost nothing) and no longer accepts the cases without `customer_id` as a known failure; ADR-003 turned "if engines change often" into a requirement that the stand exposes engine versions; ADR-001 no longer accepts that the record cannot see changes in the assertion code. The author also rejected the first layout of the ADRs as hard to read.
 
 **Chain-ready (clean clone):**
 

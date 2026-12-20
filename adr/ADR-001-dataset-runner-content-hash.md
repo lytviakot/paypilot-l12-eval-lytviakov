@@ -28,3 +28,7 @@ We let the dataset manager (`load_cases()`, `set_hash()`) read the files, apply 
 
 - Hash of the file bytes (the L04 way): unstable on resave, and blind to `GATE` and `CASE`.
 - Hash of cases plus `assertions.py`: would catch code changes, but would also change on every refactor that does not touch a verdict; not done for now, see the revisit condition.
+
+## Author review (2026-12-20)
+
+- The blind spot in "What we traded" (the hash does not see changes in the assertion code) is not accepted as a permanent trade. Decision: the record gets a separate field with the git commit of the assertion code (`run_eval.py`, `assertions.py`), next to `set_hash`, not inside it. Done in the final project, so the L12 records and the clean-clone run stay as they are.
